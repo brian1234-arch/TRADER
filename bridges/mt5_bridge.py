@@ -47,6 +47,8 @@ def get_positions():
         result.append({
             "ticker": p.symbol,
             "id": p.ticket,
+            "time": p.time,
+            "time_msc": getattr(p, 'time_msc', 0),
             "type": "buy" if p.type == mt5.ORDER_TYPE_BUY else "sell",
             "volume": p.volume,
             "price_open": p.price_open,

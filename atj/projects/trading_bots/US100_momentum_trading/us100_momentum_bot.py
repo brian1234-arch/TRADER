@@ -39,6 +39,21 @@ candle_close_start = 16
 update_interval_seconds = 1
 
 
+def resolve_symbol(mt5_bridge_client):
+    symbols = mt5_bridge_client.symbols_get() or []
+    if not symbols:
+        return symbol
+
+    candidates = ["USTEC", "US100", "NAS", "NASDAQ"]
+    for s in symbols:
+        name = getattr(s, 'name', '')
+        upper = name.upper()
+        if any(c in upper for c in candidates):
+            return name
+
+    return symbol
+
+
 def get_last_candle(mt5_bridge_client):
     to_time = datetime.now(timezone.utc)
     from_time = to_time - timedelta(hours=2) # Get last 2 hours to ensure at least one H1 candle is returned
@@ -74,7 +89,7 @@ def has_closed_trades(mt5_bridge_client):
 
 def get_sma(mt5_bridge_client):
     to_time = datetime.now(timezone.utc)
-    from_time = to_time - timedelta(hours=110) # Get enough data for 100 H1 candles
+    from_time = to_time - timedelta(hours=300) # Get enough data for 100 H1 candles
 
     rates = mt5_bridge_client.copy_rates_range(symbol, timeframe, from_time, to_time)
 
@@ -99,6 +114,9 @@ if __name__ == '__main__':
         print("❌ Failed to connect to MT5 Bridge!")
         sys.exit(1)
     print("✅ Connected to MT5 Bridge successfully!")
+
+    symbol = resolve_symbol(mt5_bridge_client)
+    print(f"Using symbol: {symbol}")
 
     trading_allowed = True
     while trading_allowed:

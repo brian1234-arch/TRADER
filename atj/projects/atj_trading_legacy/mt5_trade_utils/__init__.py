@@ -55,7 +55,7 @@ def get_positions(mt5_bridge_client, magic=None):
         # Convert SimpleNamespace objects to dictionaries
         positions_df = pd.DataFrame([vars(p) for p in positions])
         
-        if magic:
+        if magic and 'magic' in positions_df.columns:
             positions_df = positions_df[positions_df['magic'] == magic]
 
         return positions_df

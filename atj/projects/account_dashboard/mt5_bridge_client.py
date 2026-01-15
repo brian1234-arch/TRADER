@@ -62,7 +62,8 @@ class MT5BridgeClient:
                     sl=p['sl'],
                     tp=p['tp'],
                     profit=p['profit'],
-                    time=0  # Add time field if needed
+                    time=p.get('time', 0),
+                    time_msc=p.get('time_msc', 0)
                 )
                 result.append(pos)
             return tuple(result)
