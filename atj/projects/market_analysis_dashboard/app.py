@@ -1,7 +1,14 @@
+import sys
+import os
+# Add project root to path
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
 from dash import Dash, html, Output, Input, State, dash_table, dcc
 import dash_bootstrap_components as dbc
 from datetime import datetime, timedelta
-from projects.atj_trading_legacy.backtester import get_ohlc_history
+from atj.projects.atj_trading_legacy.backtester import get_ohlc_history
 from atj.projects.account_dashboard.mt5_bridge_client import MT5BridgeClient, TIMEFRAME_D1
 import plotly.express as px
 

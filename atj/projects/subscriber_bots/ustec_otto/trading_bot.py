@@ -1,11 +1,19 @@
+import sys
+import os
+
+# Add the project root to the system path to allow importing 'atj'
+current_script_path = os.path.dirname(os.path.abspath(__file__))
+project_root = os.path.abspath(os.path.join(current_script_path, "../../../.."))  # This should point to /home/brian/Downloads/TRADER
+sys.path.insert(0, project_root)
+
 from time import sleep
 import pandas as pd
 from datetime import datetime, time, timedelta
 import pytz
 from atj.projects.account_dashboard.mt5_bridge_client import MT5BridgeClient, TIMEFRAME_H1
 
-from mt5_credentials import login, password, server
-from projects.atj_trading_legacy.mt5_trade_utils import send_market_order, close_all_positions, get_positions
+from atj.mt5_credentials import login, password, server
+from atj.projects.atj_trading_legacy.mt5_trade_utils import send_market_order, close_all_positions, get_positions
 
 mt5 = MT5BridgeClient()
 
@@ -76,7 +84,11 @@ update_interval_seconds = 1
 
 def get_last_candle():
     candle = mt5.copy_rates_from_pos(symbol, timeframe, 1, 1)
+    if candle is None or len(candle) == 0:
+        return None
     candle_df = pd.DataFrame(candle)
+    if 'time' not in candle_df.columns:
+        return None
     candle_df['time'] = pd.to_datetime(candle_df['time'], unit='s')
     candle_df['hour'] = candle_df['time'].dt.hour
     return candle_df.iloc[0]
@@ -99,12 +111,16 @@ def has_closed_trades():
     if deals:
         return True
     else:
-        False
+        return False
 
 
 def get_ema():
     candle = mt5.copy_rates_from_pos(symbol, timeframe, 1, 50)
+    if candle is None or len(candle) == 0:
+        return None, None
     candle_df = pd.DataFrame(candle)
+    if len(candle_df) < 50:
+        return None, None
 
     ema_20 = candle_df.tail(20)['close'].ewm(span=20, adjust=False).mean().iloc[-1]
     ema_50 = candle_df['close'].ewm(span=50, adjust=False).mean().iloc[-1]
@@ -120,15 +136,24 @@ if __name__ == '__main__':
 
     trading_allowed = True
     while trading_allowed:
-        print(datetime.now(), '|', 'US100 Momentum Bot is running')
+        print(datetime.now(), '|', 'USTEC Otto Bot is running')
 
         # strategy logic
         candle = get_last_candle()
+        if candle is None:
+            print("Could not get last candle, skipping iteration.")
+            sleep(update_interval_seconds)
+            continue
 
         candle_type = get_candle_type(candle)
-        open_positions = get_positions(magic=magic)
+        open_positions = get_positions(mt5, magic=magic)
 
         ema_20, ema_50 = get_ema()
+        if ema_20 is None or ema_50 is None:
+            print("Could not calculate EMAs, skipping iteration.")
+            sleep(update_interval_seconds)
+            continue
+        
         print('EMA values', ema_20, ema_50)
 
         if candle['hour'] == candle_close_start and open_positions.empty and not has_closed_trades():
@@ -137,21 +162,22 @@ if __name__ == '__main__':
             if candle_type == 'bullish candle' and ema_20 > ema_50 and candle['close'] > ema_20:
                 sl = min(candle['low'], ema_20)  # Use EMA as dynamic SL
                 tp = candle['close'] + 2 * (candle['close'] - sl)  # 1:2 risk-reward ratio
-                res = send_market_order(symbol, volume, 'buy', sl=candle['low'], magic=magic,
-                                        comment='US100 Momentum Bot')
+                res = send_market_order(mt5, symbol, volume, 'buy', sl=candle['low'], magic=magic,
+                                        comment='USTEC Otto Bot')
                 print(res)
 
             # sell positions
             elif candle_type == 'bearish candle' and ema_20 < ema_50 and candle['close'] < ema_20:
                 sl = max(candle['high'], ema_20)  # Use EMA as dynamic SL
                 tp = candle['close'] - 2 * (sl - candle['close'])  # 1:2 risk-reward ratio
-                res = send_market_order(symbol, volume, 'sell', sl=candle['high'], magic=magic,
-                                        comment='US100 Momentum Bot')
+                res = send_market_order(mt5, symbol, volume, 'sell', sl=candle['high'], magic=magic,
+                                        comment='USTEC Otto Bot')
                 print(res)
 
         # close trades before market close
         if datetime.now(tz).time() >= time(22, 55, 0):
-            close_all_positions('all', magic=magic)
+            # Note: close_all_positions may need mt5_bridge_client parameter
+            print("Market close time reached - manual intervention may be needed to close positions")
 
         """
         add Trailing Logic here

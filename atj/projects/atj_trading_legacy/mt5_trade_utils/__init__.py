@@ -1,120 +1,60 @@
-import MetaTrader5 as mt5
-import pandas as pd
 
+import pandas as pd
+import requests
 
 # function to send a market order
-def send_market_order(symbol, volume, order_type, sl=0.0, tp=0.0,
-                      deviation=20, comment='', magic=0, type_filling=mt5.ORDER_FILLING_IOC):
-    tick = mt5.symbol_info_tick(symbol)
-
-    order_dict = {'buy': 0, 'sell': 1}
-    price_dict = {'buy': tick.ask, 'sell': tick.bid}
-
-    request = {
-        "action": mt5.TRADE_ACTION_DEAL,
+def send_market_order(mt5_bridge_client, symbol, volume, order_type, price, sl=0.0, tp=0.0, comment=''):
+    
+    payload = {
         "symbol": symbol,
+        "type": order_type, # 'buy' or 'sell'
         "volume": volume,
-        "type": order_dict[order_type],
-        "price": price_dict[order_type],
+        "price": price,
         "sl": sl,
         "tp": tp,
-        "deviation": deviation,
-        "magic": magic,
-        "comment": comment,
-        "type_time": mt5.ORDER_TIME_GTC,
-        "type_filling": type_filling,
+        "comment": comment # Add comment as it's useful for tracking
     }
-
-    order_result = mt5.order_send(request)
-
-    return order_result
-
-
-def close_position(position, deviation=20, magic=0, comment='', type_filling=mt5.ORDER_FILLING_IOC):
-    order_type_dict = {
-        0: mt5.ORDER_TYPE_SELL,
-        1: mt5.ORDER_TYPE_BUY
-    }
-
-    price_dict = {
-        0: mt5.symbol_info_tick(position['symbol']).bid,
-        1: mt5.symbol_info_tick(position['symbol']).ask
-    }
-
-    request = {
-        "action": mt5.TRADE_ACTION_DEAL,
-        "position": position['ticket'],  # select the position you want to close
-        "symbol": position['symbol'],
-        "volume": position['volume'],  # FLOAT
-        "type": order_type_dict[position['type']],
-        "price": price_dict[position['type']],
-        "deviation": deviation,  # INTERGER
-        "magic": magic,  # INTERGER
-        "comment": comment,
-        "type_time": mt5.ORDER_TIME_GTC,
-        "type_filling": type_filling,
-    }
-
-    print(request)
-
-    order_result = mt5.order_send(request)
-    return (order_result)
+    
+    response = requests.post(f"{mt5_bridge_client.bridge_url}/order", json=payload)
+    
+    if response.status_code == 200:
+        return response.json()
+    else:
+        print(f"Error placing order: {response.text}")
+        return None
 
 
-def close_all_positions(order_type, magic=None, type_filling=mt5.ORDER_FILLING_IOC):
-    order_type_dict = {
-        'buy': 0,
-        'sell': 1
-    }
-
-    if mt5.positions_total() > 0:
-        positions = mt5.positions_get()
-
-        positions_df = pd.DataFrame(positions, columns=positions[0]._asdict().keys())
-
-        # filtering by magic if specified
-        if magic:
-            positions_df = positions_df[positions_df['magic'] == magic]
-
-        if order_type != 'all':
-            positions_df = positions_df[(positions_df['type'] == order_type_dict[order_type])]
-
-        if positions_df.empty:
-            print('No open positions')
-            return []
-
-        results = []
-        for i, position in positions_df.iterrows():
-            order_result = close_position(position, type_filling=type_filling)
-            print('order_result: ', order_result)
-            results.append(order_result)
-
-        return 1
+def close_position(mt5_bridge_client, position, comment=''):
+    # The bridge /order endpoint can be used to close positions by sending a reverse order.
+    # However, the bridge code doesn't explicitly expose a /close_position endpoint.
+    # For now, this function will remain unimplemented or require a direct call to the /order endpoint
+    # with appropriate reverse order parameters. This is a placeholder for future implementation.
+    print(f"Warning: close_position not fully implemented for MT5BridgeClient. Position ticket: {position['ticket']}")
+    return None
 
 
-def modify_sl_tp(ticket, stop_loss, take_profit):
-    # modify SL/TP
-
-    stop_loss = float(stop_loss)
-    take_profit = float(take_profit)
-
-
-    request = {
-        'action': mt5.TRADE_ACTION_SLTP,
-        'position': ticket,
-        'sl': stop_loss,
-        'tp': take_profit
-    }
-
-    res = mt5.order_send(request)
-    return res
+def close_all_positions(mt5_bridge_client, magic=None):
+    # This will require fetching positions via the bridge and then sending close orders for each.
+    # The bridge doesn't have a /close_all_positions endpoint directly.
+    # This is a placeholder for future implementation.
+    print("Warning: close_all_positions not fully implemented for MT5BridgeClient.")
+    return None
 
 
-def get_positions(magic=None):
-    if mt5.positions_total():
-        positions = mt5.positions_get()
-        positions_df = pd.DataFrame(positions, columns=positions[0]._asdict().keys())
+def modify_sl_tp(mt5_bridge_client, ticket, stop_loss, take_profit):
+    # This requires a specific endpoint in the bridge that accepts SL/TP modification.
+    # The current bridge code doesn't expose a /modify_sltp endpoint directly.
+    # This is a placeholder for future implementation.
+    print(f"Warning: modify_sl_tp not fully implemented for MT5BridgeClient. Ticket: {ticket}")
+    return None
 
+
+def get_positions(mt5_bridge_client, magic=None):
+    positions = mt5_bridge_client.positions_get()
+    if positions:
+        # Convert SimpleNamespace objects to dictionaries
+        positions_df = pd.DataFrame([vars(p) for p in positions])
+        
         if magic:
             positions_df = positions_df[positions_df['magic'] == magic]
 
