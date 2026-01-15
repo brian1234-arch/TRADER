@@ -191,11 +191,13 @@ def get_ohlc():
     to_dt = datetime.strptime(to_date, "%Y-%m-%d %H:%M:%S")
     
     rates = mt5.copy_rates_range(symbol, tf, from_dt, to_dt)
+    print(f"DEBUG: Raw rates from MT5: {rates}", file=sys.stderr)
     if rates is None:
         return jsonify([])
     
     result = []
     for r in rates:
+        print(f"DEBUG: Processing rate: time={r['time']}, open={r['open']}, high={r['high']}, low={r['low']}, close={r['close']}", file=sys.stderr)
         result.append({
             "time": int(r['time']),
             "open": float(r['open']),

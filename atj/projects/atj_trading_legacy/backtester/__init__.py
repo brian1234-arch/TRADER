@@ -1,7 +1,7 @@
 """This is ATJ Traders' Backtester. For more information visit: https://www.youtube.com/@ATJTraders618"""
 
 import pandas as pd
-import MetaTrader5 as mt5
+
 import plotly.io as pio
 import plotly.express as px
 import plotly.graph_objects as go
@@ -254,7 +254,7 @@ class Backtester():
 
 
 # Extract Data and Visualization
-def get_ohlc_history(symbol, timeframe, date_from, date_to, additional_columns=[]):
+def get_ohlc_history(mt5, symbol, timeframe, date_from, date_to, additional_columns=[]):
     ohlc = mt5.copy_rates_range(symbol, timeframe, date_from, date_to)
 
     ohlc_df = pd.DataFrame(ohlc)
