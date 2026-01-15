@@ -1,6 +1,5 @@
 """Drafting a Trading Bot class to simplify trading in Python and MT5"""
 
-import MetaTrader5 as mt5
 from time import sleep
 
 

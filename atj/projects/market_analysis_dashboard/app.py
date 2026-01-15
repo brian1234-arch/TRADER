@@ -1,9 +1,11 @@
 from dash import Dash, html, Output, Input, State, dash_table, dcc
 import dash_bootstrap_components as dbc
-import MetaTrader5 as mt5
 from datetime import datetime, timedelta
 from projects.atj_trading_legacy.backtester import get_ohlc_history
+from atj.projects.account_dashboard.mt5_bridge_client import MT5BridgeClient, TIMEFRAME_D1
 import plotly.express as px
+
+mt5 = MT5BridgeClient()
 
 app = Dash(__name__, external_stylesheets=[dbc.themes.DARKLY])
 
@@ -22,7 +24,7 @@ app.layout = html.Div([
 
 def analyze_symbol(symbol):
     symbol = symbol
-    timeframe = mt5.TIMEFRAME_D1
+    timeframe = TIMEFRAME_D1
     start_dt = datetime.now() - timedelta(days=365 * 10)
     end_dt = datetime.now()
 

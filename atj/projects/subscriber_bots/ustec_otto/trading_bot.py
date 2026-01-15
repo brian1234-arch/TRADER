@@ -1,11 +1,13 @@
-import MetaTrader5 as mt5
 from time import sleep
 import pandas as pd
 from datetime import datetime, time, timedelta
 import pytz
+from atj.projects.account_dashboard.mt5_bridge_client import MT5BridgeClient, TIMEFRAME_H1
 
 from mt5_credentials import login, password, server
 from projects.atj_trading_legacy.mt5_trade_utils import send_market_order, close_all_positions, get_positions
+
+mt5 = MT5BridgeClient()
 
 """
 # Define trading signals
@@ -61,7 +63,7 @@ def get_exit_signal(x):
 """
 
 symbol = 'USTEC'
-timeframe = mt5.TIMEFRAME_H1
+timeframe = TIMEFRAME_H1
 volume = 0.1
 magic = 1
 
@@ -112,12 +114,9 @@ def get_ema():
 
 
 if __name__ == '__main__':
-    # initialize and login to MetaTrader5
-    mt5.initialize()
-
-    # Click here to open your own trading_bots account at Tickmill
-    # https://bit.ly/4dtsz1Q
-    mt5.login(login, password, server)
+    # initialize MT5 bridge client
+    if not mt5.initialize():
+        raise ConnectionError("Failed to connect to MT5 bridge")
 
     trading_allowed = True
     while trading_allowed:

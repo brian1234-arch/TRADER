@@ -1,8 +1,10 @@
-import MetaTrader5 as mt5
 import pandas as pd
 from datetime import datetime, timedelta
+from atj.projects.account_dashboard.mt5_bridge_client import MT5BridgeClient
 
 from mt5_credentials import login, password, server
+
+mt5 = MT5BridgeClient()
 
 
 def num_closed_trades():
@@ -18,12 +20,9 @@ def num_closed_trades():
 
 
 if __name__ == '__main__':
-    # initialize and login to MetaTrader5
-    mt5.initialize()
-
-    # Click here to open your own trading_bots account at Tickmill
-    # https://bit.ly/4dtsz1Q
-    mt5.login(login, password, server)
+    # initialize MT5 bridge client
+    if not mt5.initialize():
+        raise ConnectionError("Failed to connect to MT5 bridge")
 
     closed_trades = num_closed_trades()
     print(closed_trades)

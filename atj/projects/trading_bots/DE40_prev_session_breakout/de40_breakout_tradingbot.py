@@ -5,18 +5,19 @@
 4) The relative candle size must be between 1-3
 """
 
-import MetaTrader5 as mt5
 import pandas as pd
 from datetime import datetime, time, timedelta
 from time import sleep
 from atj_algotrading.mt5_trade_utils import send_market_order, close_all_positions, get_positions
 import pytz
+from atj.projects.account_dashboard.mt5_bridge_client import MT5BridgeClient, TIMEFRAME_M15, TIMEFRAME_D1
 from mt5_credentials import login, password, server, mt5_path
 
+mt5 = MT5BridgeClient()
 
 # Specify Strategy Parameters
 symbol = 'DE40'
-timeframe = mt5.TIMEFRAME_M15
+timeframe = TIMEFRAME_M15
 volume = 0.1
 magic = 204
 comment = 'DE40 Breakout Bot'
@@ -30,7 +31,7 @@ trading_interval_end = time(12, 59, 59)
 close_trades_at = time(16, 45, 8)
 
 def get_prev_session_high():
-    d1_candle = mt5.copy_rates_from_pos(symbol, mt5.TIMEFRAME_D1, 1, 1)
+    d1_candle = mt5.copy_rates_from_pos(symbol, TIMEFRAME_D1, 1, 1)
 
     if d1_candle:
         # returning previous session high
@@ -38,7 +39,7 @@ def get_prev_session_high():
 
 
 def get_last_m15_data():
-    m15_candle = mt5.copy_rates_from_pos(symbol, mt5.TIMEFRAME_M15, 1, 1)
+    m15_candle = mt5.copy_rates_from_pos(symbol, TIMEFRAME_M15, 1, 1)
 
     if m15_candle:
         # returning close price of previous M15 close candle
@@ -49,7 +50,7 @@ def get_last_m15_data():
 
 
 def calculate_atr():
-    m15_candles = mt5.copy_rates_from_pos(symbol, mt5.TIMEFRAME_M15, 1, 14)
+    m15_candles = mt5.copy_rates_from_pos(symbol, TIMEFRAME_M15, 1, 14)
     m15_candles_df = pd.DataFrame(m15_candles)
     m15_candles_df['range'] = m15_candles_df['high'] - m15_candles_df['low']
 
@@ -61,7 +62,7 @@ def check_todays_breakouts():
     start_dt = datetime.now(tz=pytz.timezone('GMT+0')).replace(hour=0, minute=0, second=0, microsecond=0)
     end_dt = datetime.now(tz=pytz.timezone('GMT+0'))
 
-    candles = mt5.copy_rates_range(symbol, mt5.TIMEFRAME_M15, start_dt, end_dt)
+    candles = mt5.copy_rates_range(symbol, TIMEFRAME_M15, start_dt, end_dt)
 
     candles_df = pd.DataFrame(candles)
     candles_df['time'] = pd.to_datetime(candles_df['time'], unit='s')
@@ -109,9 +110,9 @@ def get_current_candle():
 
 
 if __name__ == '__main__':
-    # initialize and login to MT5
-    mt5.initialize(mt5_path)
-    mt5.login(login, password, server)
+    # initialize MT5 bridge client
+    if not mt5.initialize():
+        raise ConnectionError("Failed to connect to MT5 bridge")
 
     # Strategy Logic
     trading_allowed = True

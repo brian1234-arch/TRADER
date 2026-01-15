@@ -5,19 +5,20 @@
 4) The relative candle size must be between 1-3
 """
 
-import MetaTrader5 as mt5
 import pandas as pd
 from datetime import datetime, time, timedelta
 from time import sleep
 from atj_algotrading.mt5_trade_utils import send_market_order, close_all_positions, get_positions
 import pytz
+from atj.projects.account_dashboard.mt5_bridge_client import MT5BridgeClient, TIMEFRAME_M1, TIMEFRAME_M5
 from mt5_credentials import login, password, server, mt5_path
 
+mt5 = MT5BridgeClient()
 
 # Specify Strategy Parameters
 symbol = 'US30.cash'
-timeframe = mt5.TIMEFRAME_M1
-hl_timeframe = mt5.TIMEFRAME_M5
+timeframe = TIMEFRAME_M1
+hl_timeframe = TIMEFRAME_M5
 volume = 1.0
 magic = 301
 comment = 'US30 Breakout Bot'
@@ -91,9 +92,9 @@ def get_signal():
 
 
 if __name__ == '__main__':
-    # initialize and login to MT5
-    mt5.initialize()
-    # mt5.login(login, password, server)
+    # initialize MT5 bridge client
+    if not mt5.initialize():
+        raise ConnectionError("Failed to connect to MT5 bridge")
 
     # Strategy Logic
     current_candle_time = 0

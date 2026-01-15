@@ -1,11 +1,12 @@
-import MetaTrader5 as mt5
 import pandas as pd
 from datetime import datetime, timedelta
+from atj.projects.account_dashboard.mt5_bridge_client import MT5BridgeClient, TIMEFRAME_H1
 
 from mt5_credentials import login, password, server
 
 symbol = 'USTEC'
-timeframe = mt5.TIMEFRAME_H1
+timeframe = TIMEFRAME_H1
+mt5 = MT5BridgeClient()
 
 
 def get_sma():
@@ -19,12 +20,9 @@ def get_sma():
 
 
 if __name__ == '__main__':
-    # initialize and login to MetaTrader5
-    mt5.initialize()
-
-    # Click here to open your own trading_bots account at Tickmill
-    # https://bit.ly/4dtsz1Q
-    mt5.login(login, password, server)
+    # initialize MT5 bridge client
+    if not mt5.initialize():
+        raise ConnectionError("Failed to connect to MT5 bridge")
 
     sma_10, sma_100 = get_sma()
     print(sma_10, sma_100)

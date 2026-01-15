@@ -68,6 +68,15 @@ class MT5BridgeClient:
             return tuple(result)
         return None
     
+    def symbols_get(self):
+        """Get available symbols"""
+        response = requests.get(f"{self.bridge_url}/symbols")
+        if response.status_code == 200:
+            symbols = response.json()
+            from types import SimpleNamespace
+            return [SimpleNamespace(**s) for s in symbols]
+        return None
+    
     def copy_rates_range(self, symbol: str, timeframe, from_date: datetime, to_date: datetime):
         """Get OHLC data"""
         # Map timeframe constant to string
@@ -92,9 +101,57 @@ class MT5BridgeClient:
                 return None
             dtype = [('time', 'i8'), ('open', 'f8'), ('high', 'f8'), ('low', 'f8'),
                      ('close', 'f8'), ('tick_volume', 'i8'), ('spread', 'i4'), ('real_volume', 'i8')]
-            arr = np.array([tuple(r.values()) for r in rates], dtype=dtype)
+            arr = np.array([(r['time'], r['open'], r['high'], r['low'], r['close'], r['tick_volume'], r['spread'], r['real_volume']) for r in rates], dtype=dtype)
             return arr
         return None
+    
+    def copy_rates_from_pos(self, symbol: str, timeframe, start_pos: int, count: int):
+        """Get OHLC data from position (mimics mt5.copy_rates_from_pos)"""
+        from datetime import timedelta
+        
+        # Map timeframe constant to minutes per bar
+        timeframe_minutes = {
+            1: 1,      # M1
+            5: 5,      # M5
+            15: 15,    # M15
+            30: 30,    # M30
+            16385: 60, # H1
+            16388: 240, # H4
+            16408: 1440 # D1
+        }
+        minutes_per_bar = timeframe_minutes.get(timeframe, 15)
+        
+        # Calculate date range: get 'count' bars ending at 'start_pos' bars ago
+        # For simplicity, we'll get a range that should contain enough bars
+        # We need count bars, so we need at least count * minutes_per_bar minutes
+        total_minutes = count * minutes_per_bar
+        to_date = datetime.now()
+        from_date = to_date - timedelta(minutes=total_minutes * 2)  # Get extra to ensure we have enough
+        
+        # Get rates using copy_rates_range
+        rates = self.copy_rates_range(symbol, timeframe, from_date, to_date)
+        if rates is None or len(rates) == 0:
+            return None
+        
+        # Slice to get the requested bars (from start_pos, count bars)
+        # MT5's copy_rates_from_pos: start_pos=0 means current bar, start_pos=1 means previous bar
+        # We need to reverse the array to match MT5 behavior (most recent last)
+        rates_list = list(rates)
+        rates_list.reverse()  # Most recent first
+        
+        # Get the slice: from start_pos to start_pos+count
+        if start_pos >= len(rates_list):
+            return None
+        
+        end_pos = min(start_pos + count, len(rates_list))
+        selected_rates = rates_list[start_pos:end_pos]
+        
+        # Convert back to numpy array
+        import numpy as np
+        dtype = [('time', 'i8'), ('open', 'f8'), ('high', 'f8'), ('low', 'f8'),
+                 ('close', 'f8'), ('tick_volume', 'i8'), ('spread', 'i4'), ('real_volume', 'i8')]
+        arr = np.array([(r['time'], r['open'], r['high'], r['low'], r['close'], r['tick_volume'], r['spread'], r['real_volume']) for r in selected_rates], dtype=dtype)
+        return arr
 
 # MT5 timeframe constants (match MT5 library)
 TIMEFRAME_M1 = 1
