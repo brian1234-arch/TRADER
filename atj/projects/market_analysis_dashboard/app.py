@@ -28,7 +28,7 @@ def analyze_symbol(symbol):
     start_dt = datetime.now() - timedelta(days=365 * 10)
     end_dt = datetime.now()
 
-    ohlc_df = get_ohlc_history(symbol, timeframe, start_dt, end_dt)
+    ohlc_df = get_ohlc_history(mt5, symbol, timeframe, start_dt, end_dt)
 
     ohlc_df['gain'] = ohlc_df['open'].shift(-1) - ohlc_df['open']
     ohlc_df['perc_gain'] = (ohlc_df['gain'] / ohlc_df['open']) * 100
@@ -61,7 +61,9 @@ def serve_analysis_page(n_clicks, symbol):
 
 
 if __name__ == '__main__':
-    connected = mt5.initialize()
-    print('Connected to MT5:', connected)
+    if not mt5.initialize():
+        print('Failed to connect to MT5 bridge')
+    else:
+        print('Connected to MT5 bridge')
 
     app.run()

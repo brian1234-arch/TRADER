@@ -136,22 +136,19 @@ class MT5BridgeClient:
         # Slice to get the requested bars (from start_pos, count bars)
         # MT5's copy_rates_from_pos: start_pos=0 means current bar, start_pos=1 means previous bar
         # We need to reverse the array to match MT5 behavior (most recent last)
-        rates_list = list(rates)
-        rates_list.reverse()  # Most recent first
+        import numpy as np
+        rates_array = np.asarray(rates)
+        rates_array = np.flip(rates_array)  # Reverse so most recent is first
         
         # Get the slice: from start_pos to start_pos+count
-        if start_pos >= len(rates_list):
+        if start_pos >= len(rates_array):
             return None
         
-        end_pos = min(start_pos + count, len(rates_list))
-        selected_rates = rates_list[start_pos:end_pos]
+        end_pos = min(start_pos + count, len(rates_array))
+        selected_rates = rates_array[start_pos:end_pos]
         
-        # Convert back to numpy array
-        import numpy as np
-        dtype = [('time', 'i8'), ('open', 'f8'), ('high', 'f8'), ('low', 'f8'),
-                 ('close', 'f8'), ('tick_volume', 'i8'), ('spread', 'i4'), ('real_volume', 'i8')]
-        arr = np.array([(r['time'], r['open'], r['high'], r['low'], r['close'], r['tick_volume'], r['spread'], r['real_volume']) for r in selected_rates], dtype=dtype)
-        return arr
+        # Return the sliced array (already in correct format)
+        return selected_rates
 
 # MT5 timeframe constants (match MT5 library)
 TIMEFRAME_M1 = 1
